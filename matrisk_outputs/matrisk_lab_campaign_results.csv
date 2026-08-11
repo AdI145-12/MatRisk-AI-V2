@@ -1,0 +1,7 @@
+level,player_return,ai_return,avg_portfolio_PD_5y,scores,total_score
+1,0.0,0.0,0.05569683534694403,"{'portfolio_return': 190, 'risk_management': 180, 'material_science_application': 250, 'insurance_esg': 165}",785
+2,0.007490954844072464,0.00936369355509058,0.14882374634602114,"{'portfolio_return': 90, 'risk_management': 180, 'material_science_application': 250, 'insurance_esg': 165}",685
+3,0.02946082113613255,0.03682602642016569,0.13669039816007744,"{'portfolio_return': 90, 'risk_management': 180, 'material_science_application': 250, 'insurance_esg': 250}",770
+4,0.001671132904066286,0.002088916130082858,0.10339506443077408,"{'portfolio_return': 90, 'risk_management': 180, 'material_science_application': 250, 'insurance_esg': 165}",685
+5,0.001268604053230102,0.0015857550665376275,0.072514377699918,"{'portfolio_return': 90, 'risk_management': 180, 'material_science_application': 250, 'insurance_esg': 165}",685
+6,0.0009054890544444205,0.0011318613180555258,0.072514377699918,"{'portfolio_return': 90, 'risk_management': 180, 'material_science_application': 250, 'insurance_esg': 165}",685

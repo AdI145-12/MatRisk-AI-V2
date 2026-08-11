@@ -1,0 +1,9 @@
+commodity,carbon_intensity_virgin,carbon_intensity_recycled,green_premium_per_kg,carbon_reduction_pct
+Iron_Ore,1.88,0.3,0.081,84.04255319148936
+Nickel,7.85,3.3,1.166,57.961783439490446
+Lithium_ETF,14.83,8.06,2.518,45.65070802427511
+Copper,3.51,1.24,0.22,64.67236467236467
+Cobalt_Index,22.43,11.33,4.186,49.48729380294249
+Aluminium,12.11,0.58,0.889,95.21056977704376
+RareEarth_ETF,25.05,0.0,0.0,100.0
+Steel_HRC,2.09,0.38,0.148,81.81818181818181
