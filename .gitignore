@@ -1,0 +1,64 @@
+# ── Python ──────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# ── Virtual environments ─────────────────────────────────────────────────────
+.venv/
+venv/
+env/
+ENV/
+
+# ── Testing / coverage ───────────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# ── Linting / formatting ─────────────────────────────────────────────────────
+.mypy_cache/
+.ruff_cache/
+
+# ── Datasets (large, not committed — mount via Docker or symlink locally) ────
+matrisk_extracted/
+data/
+
+# ── Outputs (generated artefacts — regenerate with `make train`) ─────────────
+matrisk_outputs/
+
+# ── MLflow tracking ──────────────────────────────────────────────────────────
+mlruns/
+mlartifacts/
+
+# ── Environment / secrets ────────────────────────────────────────────────────
+.env
+.env.*
+*.pem
+*.key
+
+# ── IDE / OS ─────────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Jupyter ──────────────────────────────────────────────────────────────────
+.ipynb_checkpoints/
+*.ipynb
+
+# ── Docker ───────────────────────────────────────────────────────────────────
+# (Dockerfiles are committed; generated images are not)
+
+# ── Docs build ───────────────────────────────────────────────────────────────
+docs/_build/
+site/

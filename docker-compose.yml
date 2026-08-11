@@ -1,0 +1,68 @@
+version: "3.9"
+
+# ==============================================================================
+# MatRisk AI — Docker Compose
+# ==============================================================================
+#
+# Services:
+#   pipeline   — runs the full matrisk_ai.py pipeline (all 7 modules)
+#   dashboard  — launches the 8-page Streamlit dashboard on port 8501
+#
+# Prerequisites:
+#   - docker compose v2 (Docker Desktop ≥ 4.x)
+#   - ./matrisk_extracted/ must exist with DS1–DS6 CSVs (not committed to Git;
+#     see README.md → Dataset section)
+#
+# Usage:
+#   docker compose build             # build both images
+#   docker compose up pipeline       # run full pipeline then exit
+#   docker compose up dashboard      # start dashboard (stays running)
+#   docker compose up                # run pipeline + dashboard together
+#   docker compose down              # stop all services
+
+services:
+
+  # ----------------------------------------------------------------------------
+  # pipeline — full MatRisk AI inference pipeline
+  # Runs matrisk_ai.py --all, writes CSVs to ./matrisk_outputs/
+  # ----------------------------------------------------------------------------
+  pipeline:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    image: matrisk-ai-pipeline:latest
+    container_name: matrisk_pipeline
+    volumes:
+      - ./matrisk_extracted:/app/matrisk_extracted:ro   # datasets (read-only)
+      - ./matrisk_outputs:/app/matrisk_outputs           # output CSVs
+    environment:
+      - PYTHONUNBUFFERED=1
+    # Pipeline exits after completing; no need for restart policy
+    restart: "no"
+
+  # ----------------------------------------------------------------------------
+  # dashboard — Streamlit web dashboard
+  # Serves on http://localhost:8501
+  # ----------------------------------------------------------------------------
+  dashboard:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.dashboard
+    image: matrisk-ai-dashboard:latest
+    container_name: matrisk_dashboard
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./matrisk_extracted:/app/matrisk_extracted:ro   # datasets (read-only)
+      - ./matrisk_outputs:/app/matrisk_outputs           # pre-computed outputs
+    environment:
+      - PYTHONUNBUFFERED=1
+      - STREAMLIT_SERVER_HEADLESS=true
+      - STREAMLIT_BROWSER_GATHER_USAGE_STATS=false
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8501/_stcore/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s

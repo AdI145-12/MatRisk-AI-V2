@@ -1109,6 +1109,29 @@ class MatRiskLabGame:
 # SECTION 6 — ORCHESTRATION / CLI
 # ==============================================================================
 
+# --- MLflow integration (optional — never fails if mlflow is not configured) -
+
+def _mlflow_log(run_name: str, params: dict, metrics: dict) -> None:
+    """
+    Log a pipeline run to MLflow.  Silently no-ops if mlflow is not installed
+    or if no tracking server is available — so unit tests and offline usage
+    are unaffected.  Set MLFLOW_TRACKING_URI env var or mlruns/ local dir
+    to enable.
+    """
+    try:
+        import mlflow
+        exp_name = "matrisk_ai"
+        mlflow.set_experiment(exp_name)
+        with mlflow.start_run(run_name=run_name):
+            for k, v in params.items():
+                mlflow.log_param(k, v)
+            for k, v in metrics.items():
+                if v is not None and not (isinstance(v, float) and (v != v)):  # skip NaN
+                    mlflow.log_metric(k, float(v))
+    except Exception:  # noqa: BLE001
+        pass  # MLflow not configured — silently skip
+
+
 def run_material_science_pipeline() -> Tuple[MaterialPropertyModel, MaterialModelResults]:
     _banner("PART A — MATERIAL SCIENCE MODULE")
     ds1 = MatRiskDataLoader.load_material_properties()
@@ -1116,6 +1139,13 @@ def run_material_science_pipeline() -> Tuple[MaterialPropertyModel, MaterialMode
     model = MaterialPropertyModel()
     results = model.fit(ds1)
     results.feature_importance.to_csv(OUTPUT_DIR / "material_feature_importance.csv", index=False)
+    _mlflow_log(
+        run_name="material_property_model",
+        params={"model": "XGBoost-ensemble-CGNN-standin", "dataset": "DS1",
+                "n_rows": ds1.shape[0], "n_splits": 5},
+        metrics={**{f"mae_{k}": v for k, v in results.mae.items()},
+                 "physics_pass_rate": results.physics_audit["overall_physics_pass_rate"]},
+    )
     return model, results
 
 
@@ -1131,6 +1161,16 @@ def run_commodity_pipeline() -> CommoditySignalEngine:
     print("\nAblation study (Steel_HRC, walk-forward backtest):")
     print(ablation.to_string(index=False))
     ablation.to_csv(OUTPUT_DIR / "commodity_ablation_study.csv", index=False)
+    # MLflow: log best variant metrics
+    best = ablation.loc[ablation["sharpe"].idxmax()]
+    _mlflow_log(
+        run_name="commodity_signal_engine",
+        params={"model": "LightGBM-walk-forward", "dataset": "DS2+DS4",
+                "commodity": "Steel_HRC", "best_variant": best["variant"]},
+        metrics={"best_sharpe": best["sharpe"], "best_hit_rate": best["hit_rate"],
+                 "best_max_drawdown": best["max_drawdown"],
+                 "best_cum_return": best["cum_return"]},
+    )
     return engine
 
 
@@ -1143,6 +1183,17 @@ def run_credit_risk_pipeline() -> InfrastructureCreditRiskModel:
     model = InfrastructureCreditRiskModel()
     result = model.fit(bridges, failures)
     result.portfolio.to_csv(OUTPUT_DIR / "credit_risk_portfolio.csv", index=False)
+    p = result.portfolio
+    _mlflow_log(
+        run_name="infrastructure_credit_risk",
+        params={"model": "CoxPH-survival-DeepSurv-standin", "dataset": "DS3+DS6",
+                "loan_tenor_years": InfrastructureCreditRiskModel.LOAN_TENOR_YEARS},
+        metrics={"concordance_index": result.concordance_index,
+                 "total_el_5y_M": float(p["EL_5y_M"].sum()),
+                 "total_el_10y_M": float(p["EL_10y_M"].sum()),
+                 "mean_pd_5y": float(p["PD_5y"].mean()),
+                 "mean_lgd": float(p["LGD"].mean())},
+    )
     return model
 
 
@@ -1152,7 +1203,16 @@ def run_insurance_pipeline() -> None:
     cat = InsuranceCatastropheModel()
     for structure_type in ["Bridge", "Building", "Pipeline", "Power Plant"]:
         cat.fit_and_simulate(failures, structure_type=structure_type)
-    cat.fit_and_simulate(failures, structure_type=None)
+    result_all = cat.fit_and_simulate(failures, structure_type=None)
+    _mlflow_log(
+        run_name="insurance_catastrophe_model",
+        params={"model": "compound-Poisson-lognormal", "dataset": "DS6",
+                "n_years": 100000},
+        metrics={"lambda_per_year": result_all.lambda_per_year,
+                 "expected_annual_loss": result_all.expected_annual_loss,
+                 "var_95": result_all.var_95, "var_99": result_all.var_99,
+                 "tvar_995": result_all.tvar_995},
+    )
 
 
 def run_esg_pipeline() -> None:
@@ -1164,6 +1224,15 @@ def run_esg_pipeline() -> None:
     summary.to_csv(OUTPUT_DIR / "esg_carbon_intensity_summary.csv", index=False)
     impact = esg.substitution_impact(cross, "Aluminium", tonnage=5000)
     print(f"\nSubstitution impact (5,000t Aluminium, virgin->recycled): {impact}")
+    mean_carbon_reduction = float(summary["carbon_reduction_pct"].mean())
+    _mlflow_log(
+        run_name="esg_module",
+        params={"dataset": "DS4", "commodity_analysed": "Aluminium",
+                "tonnage_analysed": 5000},
+        metrics={"mean_carbon_reduction_pct": mean_carbon_reduction,
+                 "co2_saved_kg_5000t": impact["co2_saved_kg"],
+                 "cost_per_tonne_co2": impact["cost_per_tonne_co2_avoided"]},
+    )
 
 
 def run_gan_pipeline(material_model: MaterialPropertyModel) -> pd.DataFrame:
@@ -1177,6 +1246,15 @@ def run_gan_pipeline(material_model: MaterialPropertyModel) -> pd.DataFrame:
     )
     print(candidates.to_string(index=False))
     candidates.to_csv(OUTPUT_DIR / "gan_inverse_design_candidates.csv", index=False)
+    _mlflow_log(
+        run_name="gan_inverse_designer",
+        params={"model": "evolutionary-GAN-lite-WGAN-standin", "dataset": "DS5",
+                "population": 60, "generations": 40, "top_k": 5,
+                "cost_budget_per_kg": 15.0},
+        metrics={"physical_validity_rate": float(candidates["physically_valid"].mean()),
+                 "cost_compliance_rate": float(candidates["within_budget"].mean()),
+                 "best_fitness_score": float(candidates["fitness_score"].max())},
+    )
     return candidates
 
 

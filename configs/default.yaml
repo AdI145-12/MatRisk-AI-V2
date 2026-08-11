@@ -1,0 +1,55 @@
+# Default configuration for MatRisk AI pipeline
+# Override values via environment variables or a local config/local.yaml
+
+data:
+  data_dir: "matrisk_extracted"
+  output_dir: "matrisk_outputs"
+
+material_model:
+  n_splits: 5          # StratifiedKFold folds
+  n_estimators: 400
+  max_depth: 6
+  learning_rate: 0.05
+  subsample: 0.8
+  colsample_bytree: 0.8
+  reg_lambda: 1.0
+  reg_alpha: 0.1
+
+commodity_signal:
+  train_window_days: 252
+  val_window_days: 63
+  test_window_days: 21
+  cost_bps: 10.0
+  position_sizing: 0.3   # fraction of notional (partial-Kelly style)
+
+infrastructure_credit:
+  loan_tenor_years: 20
+  cox_penalizer: 0.05
+  pd_bins: [0.05, 0.15]  # Investment / Speculative / High Risk thresholds
+
+insurance_cat:
+  n_simulation_years: 100000
+  percentiles: [95, 99, 99.5]
+
+gan_designer:
+  population: 60
+  generations: 40
+  top_k: 5
+  mutation_rate: 0.3
+  element_pool:
+    - Fe
+    - Al
+    - Ti
+    - Cr
+    - Mn
+    - Ni
+    - Si
+    - V
+
+mlflow:
+  experiment_name: "matrisk_ai"
+  tracking_uri: "mlruns"   # local directory; set to http://... for remote server
+
+matrisk_lab:
+  seed: 42
+  certification_threshold: 4000  # out of 6000 total points (Section B5)

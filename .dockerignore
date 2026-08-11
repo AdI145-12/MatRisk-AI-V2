@@ -1,0 +1,40 @@
+# .dockerignore
+# Files/directories NOT sent to Docker build context (speeds up build + avoids leaking data)
+
+# Datasets (large, mounted at runtime via -v / compose volumes)
+matrisk_extracted/
+matrisk_outputs/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.coverage
+htmlcov/
+
+# MLflow runs
+mlruns/
+mlartifacts/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Git / IDE
+.git/
+.gitignore
+.idea/
+.vscode/
+
+# Tests (not needed in production containers)
+tests/
+
+# Documentation source (rendered docs not needed at runtime)
+docs/
+
+# Misc
+*.md
+Makefile
+docker-compose.yml

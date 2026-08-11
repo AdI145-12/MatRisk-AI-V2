@@ -1,0 +1,45 @@
+# docker/Dockerfile.dashboard
+# MatRisk AI — Streamlit Dashboard container
+# Launches the 8-page Streamlit dashboard on port 8501.
+#
+# Build:  docker build -f docker/Dockerfile.dashboard -t matrisk-ai-dashboard .
+# Run:    docker run --rm -p 8501:8501 \
+#           -v $(pwd)/matrisk_extracted:/app/matrisk_extracted:ro \
+#           -v $(pwd)/matrisk_outputs:/app/matrisk_outputs \
+#           matrisk-ai-dashboard
+
+FROM python:3.11-slim
+
+# ----------- system deps -----------------------------------------------------
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+# ----------- working directory -----------------------------------------------
+WORKDIR /app
+
+# ----------- Python dependencies ---------------------------------------------
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+
+# ----------- Application source ----------------------------------------------
+COPY matrisk_ai.py ./
+COPY dashboard/ ./dashboard/
+COPY src/ ./src/
+COPY configs/ ./configs/
+
+# ----------- Directories (datasets mounted at runtime via compose) -----------
+RUN mkdir -p matrisk_outputs matrisk_extracted
+
+# ----------- Streamlit configuration ----------------------------------------
+ENV STREAMLIT_SERVER_PORT=8501
+ENV STREAMLIT_SERVER_ADDRESS=0.0.0.0
+ENV STREAMLIT_SERVER_HEADLESS=true
+ENV STREAMLIT_BROWSER_GATHER_USAGE_STATS=false
+
+# ----------- Expose dashboard port ------------------------------------------
+EXPOSE 8501
+
+# ----------- Launch Streamlit dashboard --------------------------------------
+CMD ["streamlit", "run", "dashboard/app.py", \
+     "--server.port=8501", "--server.address=0.0.0.0", "--server.headless=true"]
